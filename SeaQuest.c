@@ -483,8 +483,27 @@ bool checkCollisionSubFoe(Sub sub, Foe foe) {
 	return false;
 }
 
+int loadRecord(const char *filename) {
+	FILE *file = fopen(filename, "r");
+	int best = 0;
 
+	if(file != NULL) {
+		if(fscanf(file, "%d", &best) != 1) {
+			best = 0;
+		}
+		fclose(file);
+	}
+	return best;
+}
 
+void saveRecord(const char *filename, int newRecord) {
+	FILE *file = fopen(filename, "w");
+
+	if(file != NULL) {
+		fprintf(file, "%d\n", newRecord);
+		fclose(file);
+	}
+}
  
 /**
  * @brief Inicializa a Allegro e executa o laco principal do jogo.
@@ -610,6 +629,9 @@ int main(int argc, char **argv){
 	for(int i=0; i<12; i++) {
 		initFoe(&foes[i]);
 	}
+
+	const char *recordFile = "record.txt";
+	int record = loadRecord(recordFile);
 
     // Inicia a emissao de eventos periodicos pelo temporizador.
 	al_start_timer(timer);
@@ -749,17 +771,26 @@ int main(int argc, char **argv){
 	
 	al_rest(2);
 	
-	
-	char my_text[20];	
-	int record; // Variavel reservada para o futuro sistema de recorde.
-	// Limpa a tela com uma cor clara para o resultado final.
-	al_clear_to_color(al_map_rgb(230,240,250));
-	sprintf(my_text, "Score: %d", SCORE);
-	al_draw_text(size_32, al_map_rgb(200, 0, 30), SCREEN_W/3, SCREEN_H/2, 0, my_text);
+	int newRecord = 0;
+	if(SCORE > record) {
+		record = SCORE;
+		saveRecord(recordFile, record);
+		newRecord = 1;
+	}
 
+	char score_text[32];
+	char record_text[32];
+	al_clear_to_color(al_map_rgb(230, 240, 250));
 
+	sprintf(score_text, "Score: %d", SCORE);
+	sprintf(record_text, "Record: %d", record);
 
+	al_draw_text(size_32, al_map_rgb(200, 0, 30), SCREEN_W / 3, SCREEN_H / 2 - 30, 0, score_text);
+    al_draw_text(size_32, al_map_rgb(30, 30, 30), SCREEN_W / 3, SCREEN_H / 2 + 15, 0, record_text);
 
+	if(newRecord) {
+        al_draw_text(size_32, al_map_rgb(0, 150, 0), SCREEN_W / 3, SCREEN_H / 2 + 60, 0, "NEW RECORD!");
+    }
 	
 	// Apresenta a tela final na janela.
 	al_flip_display();	
