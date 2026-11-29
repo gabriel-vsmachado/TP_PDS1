@@ -98,6 +98,18 @@ const int MAX_OXYGEN = 12;
 const int FOE_WIDTH = 16;
 const int FOE_HEIGHT = 7;
 
+#define INITIAL_FOES 6
+#define MAX_FOES 12
+
+int getActiveFoesCount(int score) {
+	int extra = score / 250;
+	int count = INITIAL_FOES + extra;
+
+	if(count > MAX_FOES) {
+		count = MAX_FOES;
+	}
+	return count;
+}
 
 /* Altura da faixa superior da tela e pontuacao corrente.
  * SCORE permanece em zero, pois ainda nao ha sistema de resgate. */
@@ -234,7 +246,6 @@ void printDiver(Diver d, int id) {
 	printf("\n(%d) %.1f %.1f %d %d", id, d.x, d.y, d.dir_x, d.vel);
 }
 
-
 /**
  * @brief Inicializa um unico objeto circular verde.
  * @param diver Ponteiro para o objeto a ser inicializado.
@@ -291,7 +302,7 @@ void initFoe(Foe *foe) {
 	foe->dir_x = ((rand() % 2) * 2) - 1;
 
 	//Sorteia a velocidade do torpedo inimigo (entre 3 e 6 pixels por quadro)
-	foe->vel = (rand() % 4) + 3;
+	foe->vel = (rand() % 3) + 2;
 
 	//Posicionamento horizontal inicial do torpedo inimigo fora da tela
 	if(foe->dir_x > 0) {
@@ -603,17 +614,12 @@ int main(int argc, char **argv){
 		return -1;
 	}
    
-
-
-
-
 	// Registra eventos da janela (por exemplo, o clique no botao de fechar).
 	al_register_event_source(event_queue, al_get_display_event_source(display));
 	// Registra os eventos produzidos pelo temporizador.
 	al_register_event_source(event_queue, al_get_timer_event_source(timer));
 	// Registra eventos de pressionamento e liberacao de teclas.
 	al_register_event_source(event_queue, al_get_keyboard_event_source());
-
 
 	initGlobalVars();
 
@@ -625,8 +631,8 @@ int main(int argc, char **argv){
 		initDiver(&divers[i]);
 	}
 
-	Foe foes[12];
-	for(int i=0; i<12; i++) {
+	Foe foes[MAX_FOES];
+	for(int i=0; i<MAX_FOES; i++) {
 		initFoe(&foes[i]);
 	}
 
@@ -646,11 +652,27 @@ int main(int argc, char **argv){
 		// A cada evento do temporizador, atualiza e desenha um quadro.
 		if(ev.type == ALLEGRO_EVENT_TIMER) {
 
+			int activeFoes = getActiveFoesCount(SCORE);
+
+			for(int i = 0; i < activeFoes; i++) {
+        		updateFoe(&foes[i]);
+    		}
+
+    		for(int i = 0; i < activeFoes; i++) {
+        		if(checkCollisionSubFoe(sub, foes[i])) {
+            		sub.lives--;
+            		printf("\nSubmarino atingido por um torpedo inimigo! Vidas restantes: %d", sub.lives);
+
+            		initFoe(&foes[i]);
+
+            		if(sub.lives <= 0) {
+                		printf("\nGame Over! Final Score: %d", SCORE);
+                		playing = false;
+            		}
+        		}
+    		}
 
 			drawScenario(sub);
-
-
-
 
 			updateSub(&sub);
 			for(int i=0; i<6; i++){
@@ -694,7 +716,7 @@ int main(int argc, char **argv){
 				drawDiver(divers[i]);
 			}
 			
-			for(int i=0; i<12; i++) {
+			for(int i=0; i<activeFoes; i++) {
 				drawFoe(foes[i]);
 			}
 
