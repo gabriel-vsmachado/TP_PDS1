@@ -1,6 +1,8 @@
-# SeaQuest (PDS-1)
+# SeaQuest — Trabalho Prático de PDS-1 (UFMG)
 
-Projeto de jogo inspirado em *SeaQuest*, desenvolvido em C utilizando a biblioteca **Allegro 5**.
+Este repositório contém o desenvolvimento do **Trabalho Prático da disciplina de Programação e Desenvolvimento de Software 1 (PDS-1)**, do curso de **Engenharia de Computação da Universidade Federal de Minas Gerais (UFMG)**.
+
+O projeto consiste na implementação de um jogo inspirado no clássico *SeaQuest* em **linguagem C** utilizando a biblioteca gráfica e multimídia **Allegro 5**. Ao longo do trabalho prático, são aplicados conceitos fundamentais de programação estruturada, modularização, manipulação de structs e arrays, detecção de colisões, controle de fluxo e estados do jogo, gerenciamento de recursos (como fontes, áudio e persistência de recordes) e compilação automatizada via `Makefile`.
 
 ## Estrutura do projeto
 
