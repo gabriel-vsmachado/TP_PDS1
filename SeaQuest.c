@@ -444,10 +444,25 @@ void updateDiver(Diver *diver) {
 	//Loop para reposicionar divers que sairem da tela à direita
 	if(diver->dir_x > 0 && diver->x > SCREEN_W) {
 		diver->x = -10;
+		diver->y = SEA_LEVEL + 25 + (rand() % (int)(SCREEN_H - SEA_LEVEL - 50));
+
+		if (diver->dir_x > 0) {
+    		diver->x = -10;
+		} else {
+    		diver->x = SCREEN_W + 10;
+		}
 	}
+
 	//Loop para reposicionar divers que sairem da tela à esquerda
 	if(diver->dir_x < 0 && diver->x < 0) {
 		diver->x = SCREEN_W + 10;
+		diver->y = SEA_LEVEL + 25 + (rand() % (int)(SCREEN_H - SEA_LEVEL - 50));
+
+		if (diver->dir_x > 0) {
+    		diver->x = -10;
+		} else {
+    		diver->x = SCREEN_W + 10;
+		}
 	}
 }
 
