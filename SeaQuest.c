@@ -28,8 +28,8 @@
 #include <allegro5/allegro_primitives.h>
 #include <allegro5/allegro_image.h>
 #include <math.h>
-
-
+#include <allegro5/allegro_audio.h>
+#include <allegro5/allegro_acodec.h>
 
 
 /**
@@ -621,6 +621,33 @@ int main(int argc, char **argv){
 	// Registra eventos de pressionamento e liberacao de teclas.
 	al_register_event_source(event_queue, al_get_keyboard_event_source());
 
+	if(!al_install_audio()) {
+		fprintf(stderr, "Falha ao inicializar o som!\n");
+		return -1;
+	}
+
+	if(!al_init_acodec_addon()) {
+		fprintf(stderr, "Falha ao inicializar audio codecs!\n");
+		return -1;
+	}
+
+	if(!al_reserve_samples(4)) {
+		fprintf(stderr, "failed to reserve samples!\n");
+		return -1;
+	}
+
+	ALLEGRO_AUDIO_STREAM *bgMusic = al_load_audio_stream(
+    	"delphinus_delphis.ogg", 4, 2048
+	);
+
+	if (!bgMusic) {
+    	fprintf(stderr, "failed to load delphinus_delphis.ogg!\n");
+	} else {
+    	al_set_audio_stream_playmode(bgMusic, ALLEGRO_PLAYMODE_LOOP);
+    	al_set_audio_stream_gain(bgMusic, 0.5f);
+    	al_attach_audio_stream_to_mixer(bgMusic, al_get_default_mixer());
+	}
+
 	initGlobalVars();
 
 	Sub sub;
@@ -801,7 +828,11 @@ int main(int argc, char **argv){
 	al_flip_display();	
     al_rest(3);	
 	
- 
+	if(bgMusic != NULL) {
+		al_set_audio_stream_playing(bgMusic, false);
+		al_destroy_audio_stream(bgMusic);
+	}
+
 	al_destroy_timer(timer);
 	al_destroy_display(display);
 	al_destroy_event_queue(event_queue);
