@@ -678,9 +678,6 @@ int main(int argc, char **argv){
 			for(int i=0; i<6; i++){
 				updateDiver(&divers[i]);
 			}
-			for(int i=0; i<12; i++) {
-				updateFoe(&foes[i]);
-			}
 
 			for(int i=0; i<6; i++){
 				if(checkCollisionSubDiver(sub, divers[i])){
@@ -689,20 +686,6 @@ int main(int argc, char **argv){
 					printf("\nMergulhador resgatado! Pontos: %d", SCORE);
 					divers[i].x = -10;
 					initDiver(&divers[i]);
-				}
-			}
-				
-			for(int i=0; i<12; i++) {
-				if(checkCollisionSubFoe(sub, foes[i])) {
-					sub.lives--;
-					printf("\nSubmarino atingido por um torpedo inimigo! Vidas restantes: %d", sub.lives);
-				
-					initFoe(&foes[i]);
-
-					if(sub.lives <= 0) {
-						printf("\nGame Over! Final Score: %d", SCORE);
-						playing = false;
-					}
 				}
 			}
 
