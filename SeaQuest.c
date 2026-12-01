@@ -30,7 +30,7 @@
 #include <math.h>
 #include <allegro5/allegro_audio.h>
 #include <allegro5/allegro_acodec.h>
-
+#include <time.h>
 
 /**
  * @brief Dados do submarino controlado pelo jogador.
@@ -745,6 +745,8 @@ int main(int argc, char **argv){
 
 	Sub sub;
 	initSub(&sub);
+
+	srand((unsigned int)time(NULL));
 
 	Diver divers[6];
 	for(int i=0; i<6; i++) {
