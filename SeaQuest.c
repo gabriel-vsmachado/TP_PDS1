@@ -286,7 +286,7 @@ void drawLives(Sub sub) {
  * @note O vetor text_score comporta somente tres caracteres numericos
  *       e o terminador '\0'; o codigo original usa sprintf sem limite.
  */
-void drawScenario(Sub sub, int ammo) {
+void drawScenario(Sub sub, int ammo, int storedExtraLife) {
 
 	al_clear_to_color(SEA_COLOR);
 
@@ -296,8 +296,16 @@ void drawScenario(Sub sub, int ammo) {
 
 	drawOxygenBar(sub);
 
-	char text_info[96];
-	sprintf(text_info, "Current Score: %d     Divers on board: %d     Shots: %d", SCORE, sub.diversRescued, ammo);
+	const char *lifeStatus;
+	if (storedExtraLife == 1) {
+		lifeStatus = "READY";
+	} else {
+		lifeStatus = "NONE";
+	}
+
+	char text_info[120];
+	sprintf(text_info, "Current Score: %d     Divers on board: %d     Shots: %d     Extra Life [R]: %s",
+	        SCORE, sub.diversRescued, ammo, lifeStatus);
 	al_draw_text(size_32, al_map_rgb(0, 200, 0), 5, 5, 0, text_info);
 }
 
@@ -754,6 +762,9 @@ int main(int argc, char **argv){
 	int ammo = 0;
 	int lastAmmoMilestone = 0;
 
+	int foesDefeated = 0;
+	int storedExtraLife = 0;
+
 	const char *recordFile = "record.txt";
 	int record = loadRecord(recordFile);
 
@@ -786,6 +797,14 @@ int main(int argc, char **argv){
 					if(checkCollisionShotFoe(shots[i], foes[j])) {
 						shots[i].active = false;
 						initFoe(&foes[j]);
+						
+						foesDefeated++;
+						if(foesDefeated >= 25 && storedExtraLife == 0) {
+							storedExtraLife = 1;
+							foesDefeated = 0;
+							printf("\nVida extra guardada! Pressione R para usar.");
+						}
+
 						break;
 					}
 				}
@@ -826,7 +845,7 @@ int main(int argc, char **argv){
 				lastAmmoMilestone = currentMilestone;
 			}
 
-			drawScenario(sub, ammo);
+			drawScenario(sub, ammo, storedExtraLife);
 
 			if(sub.oxygen <= 0) {
 				printf("\nGame Over! O oxigênio acabou! Final Score: %d", SCORE);
@@ -885,6 +904,16 @@ int main(int argc, char **argv){
 					if(ammo > 0) {
 						spawnShot(shots, sub, facing);
 						ammo--;
+					}
+				break;
+
+
+				case ALLEGRO_KEY_R:
+					if(storedExtraLife == 1 && sub.lives < 3) {
+						sub.lives++;
+						storedExtraLife = 0;
+						foesDefeated = 0;
+						printf("\nVida recuperada com R! Vidas atuais: %d", sub.lives);
 					}
 				break;
 			}
