@@ -67,8 +67,25 @@ typedef struct {
 	ALLEGRO_COLOR color;
 } Diver;
 
+//Criação de uma estrutura para representar torpedos inimigos com posição, velocidade, direção e cor
+typedef struct {
+	float x, y;
+	int vel;
+	int dir_x;
+	ALLEGRO_COLOR color;
+}  Foe;
 
+#define MAX_SHOTS 25
+const float SHOT_RADIUS = 12.0;
+const float SHOT_VEL = 9.0;
 
+typedef struct {
+	float x, y;
+	float vel;
+	int dir_x;
+	bool active;
+	ALLEGRO_COLOR color;
+} Shot;
 
 //Frequencia de atualizacao do jogo, em quadros por segundo
 //As velocidades das estruturas sao medidas em pixels por quadro
@@ -97,6 +114,67 @@ const int MAX_OXYGEN = 12;
 //Dimensoes previstas para inimigos
 const int FOE_WIDTH = 16;
 const int FOE_HEIGHT = 7;
+
+void initShots(Shot shots[]) {
+	for(int i=0; i<MAX_SHOTS; i++) {
+		shots[i].active = false;
+	}
+}
+
+void spawnShot(Shot shots[], Sub sub, int facing) {
+	for(int i=0; i<MAX_SHOTS; i++) {
+		if(!shots[i].active) {
+			shots[i].active = true;
+			shots[i].dir_x = facing;
+			shots[i].vel = SHOT_VEL;
+			shots[i].color = al_map_rgb(0, 0, 0);
+			shots[i].y = sub.y + SUB_HEIGHT / 2.0;
+			if(facing >= 0) {
+				shots[i].x = sub.x + SUB_WIDTH + SHOT_RADIUS;
+			} else {
+				shots[i].x = sub.x - SHOT_RADIUS;
+			}
+			break;
+		}
+	}
+}
+
+void updateShots(Shot shots[]) {
+	for(int i = 0; i < MAX_SHOTS; i++) {
+		if(shots[i].active) {
+			shots[i].x += shots[i].dir_x * shots[i].vel;
+			if(shots[i].x < -SHOT_RADIUS || shots[i].x > SCREEN_W + SHOT_RADIUS) {
+				shots[i].active = false;
+			}
+		}
+	}
+}
+
+void drawShots(Shot shots[]) {
+	for(int i = 0; i < MAX_SHOTS; i++) {
+		if(shots[i].active) {
+			al_draw_filled_circle(shots[i].x, shots[i].y, SHOT_RADIUS, shots[i].color);
+		}
+	}
+}
+
+bool checkCollisionShotFoe(Shot shot, Foe foe) {
+	float closestX = shot.x;
+	float closestY = shot.y;
+
+	if(closestX < foe.x) closestX = foe.x;
+	else if(closestX > foe.x + FOE_WIDTH) closestX = foe.x + FOE_WIDTH;
+
+	float foeTop = foe.y - FOE_HEIGHT / 2.0;
+	float foeBottom = foe.y + FOE_HEIGHT / 2.0;
+
+	if(closestY < foeTop) closestY = foeTop;
+	else if(closestY > foeBottom) closestY = foeBottom;
+
+	float dx = shot.x - closestX;
+	float dy = shot.y - closestY;
+	return (dx * dx + dy * dy) <= (SHOT_RADIUS * SHOT_RADIUS);
+}
 
 #define INITIAL_FOES 6
 #define MAX_FOES 12
@@ -208,19 +286,19 @@ void drawLives(Sub sub) {
  * @note O vetor text_score comporta somente tres caracteres numericos
  *       e o terminador '\0'; o codigo original usa sprintf sem limite.
  */
-void drawScenario(Sub sub) {
+void drawScenario(Sub sub, int ammo) {
 
-	al_clear_to_color(SEA_COLOR);   
-   
-   	al_draw_filled_rectangle(0, 0, SCREEN_W, SEA_LEVEL, SKY_COLOR);
+	al_clear_to_color(SEA_COLOR);
 
-	char text_info[64];
-   	sprintf(text_info, "Current Score: %d     Divers on board: %d", SCORE, sub.diversRescued);
-   	al_draw_text(size_32, al_map_rgb(0, 200, 0), 5, 5, 0, text_info); 
-	
+	al_draw_filled_rectangle(0, 0, SCREEN_W, SEA_LEVEL, SKY_COLOR);
+
 	drawLives(sub);
-	
+
 	drawOxygenBar(sub);
+
+	char text_info[96];
+	sprintf(text_info, "Current Score: %d     Divers on board: %d     Shots: %d", SCORE, sub.diversRescued, ammo);
+	al_draw_text(size_32, al_map_rgb(0, 200, 0), 5, 5, 0, text_info);
 }
 
 //Inicializao submarino com posição, velocidade, direção e oxigênio iniciais
@@ -286,14 +364,6 @@ void drawSub(Sub sub) {
 
 
 }
-
-//Criação de uma estrutura para representar torpedos inimigos com posição, velocidade, direção e cor
-typedef struct {
-	float x, y;
-	int vel;
-	int dir_x;
-	ALLEGRO_COLOR color;
-}  Foe;
 
 //Inicializa um torpedo inimigo com posição, velocidade e direção iniciais
 void initFoe(Foe *foe) {
@@ -678,6 +748,12 @@ int main(int argc, char **argv){
 		initFoe(&foes[i]);
 	}
 
+	Shot shots[MAX_SHOTS];
+	initShots(shots);
+	int facing = 1;
+	int ammo = 0;
+	int lastAmmoMilestone = 0;
+
 	const char *recordFile = "record.txt";
 	int record = loadRecord(recordFile);
 
@@ -700,6 +776,21 @@ int main(int argc, char **argv){
         		updateFoe(&foes[i]);
     		}
 
+			updateShots(shots);
+
+			//Tiro destrói qualquer torpedo que encostar
+			for(int i = 0; i < MAX_SHOTS; i++) {
+				if(!shots[i].active) continue;
+
+				for(int j = 0; j < activeFoes; j++) {
+					if(checkCollisionShotFoe(shots[i], foes[j])) {
+						shots[i].active = false;
+						initFoe(&foes[j]);
+						break;
+					}
+				}
+			}
+
     		for(int i = 0; i < activeFoes; i++) {
         		if(checkCollisionSubFoe(sub, foes[i])) {
             		sub.lives--;
@@ -713,8 +804,6 @@ int main(int argc, char **argv){
             		}
         		}
     		}
-
-			drawScenario(sub);
 
 			updateSub(&sub);
 			for(int i=0; i<6; i++){
@@ -731,6 +820,14 @@ int main(int argc, char **argv){
 				}
 			}
 
+			int currentMilestone = SCORE / 25;
+			if(currentMilestone > lastAmmoMilestone) {
+				ammo += currentMilestone - lastAmmoMilestone;
+				lastAmmoMilestone = currentMilestone;
+			}
+
+			drawScenario(sub, ammo);
+
 			if(sub.oxygen <= 0) {
 				printf("\nGame Over! O oxigênio acabou! Final Score: %d", SCORE);
 				playing = false;
@@ -744,6 +841,8 @@ int main(int argc, char **argv){
 			for(int i=0; i<activeFoes; i++) {
 				drawFoe(foes[i]);
 			}
+
+			drawShots(shots);
 
 			// Apresenta na janela o quadro que acabou de ser desenhado.
 			al_flip_display();
@@ -772,12 +871,22 @@ int main(int argc, char **argv){
 
 				case ALLEGRO_KEY_A:
 					sub.dir_x--;
+					facing = -1;
 				break;
 
 
 				case ALLEGRO_KEY_D:
 					sub.dir_x++;
-				break;	
+					facing = 1;
+				break;
+				
+				
+				case ALLEGRO_KEY_SPACE:
+					if(ammo > 0) {
+						spawnShot(shots, sub, facing);
+						ammo--;
+					}
+				break;
 			}
 		}			
 
