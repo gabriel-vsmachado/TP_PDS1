@@ -918,6 +918,11 @@ int main(int argc, char **argv){
 						printf("\nVida recuperada com R! Vidas atuais: %d", sub.lives);
 					}
 				break;
+
+
+				case ALLEGRO_KEY_C:
+					sub.oxygen++;
+				break;
 			}
 		}			
 
